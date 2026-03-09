@@ -16,6 +16,10 @@ services:
       - db
     environment:
       PORT: 3001
+      JWT_SECRET: booking-dev-secret
+      JWT_EXPIRES_IN: 12h
+      SEED_ADMIN_USER: admin
+      SEED_ADMIN_PASS: admin123
       DB_HOST: db
       DB_PORT: 5432
       DB_USER: postgres

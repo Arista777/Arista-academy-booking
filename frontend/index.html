@@ -5,17 +5,683 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Arista Academy Booking</title>
   <style>
-    body { font-family: Arial, sans-serif; padding: 24px; background: #f6f7fb; color: #0f172a; }
-    .card { max-width: 720px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
-    h1 { margin-top: 0; }
-    code { background: #e2e8f0; padding: 2px 6px; border-radius: 6px; }
+    :root {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --line: #dbe4f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --warn: #b45309;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    h1, h2, h3 { margin: 0 0 10px 0; }
+    p { margin: 8px 0; color: var(--muted); }
+
+    input, select, button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-muted { background: #334155; color: #fff; }
+
+    .auth-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn { background: #e2e8f0; color: #0f172a; }
+    .tab-btn.active { background: #0f172a; color: #fff; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .class-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fbff;
+    }
+
+    .meta { font-size: 13px; color: var(--muted); }
+
+    .status {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+    }
+
+    .status.booked { background: #dcfce7; color: #166534; }
+    .status.waitlisted { background: #fef3c7; color: #92400e; }
+    .status.cancelled { background: #fee2e2; color: #991b1b; }
+    .status.attended { background: #dbeafe; color: #1e40af; }
+    .status.no_show { background: #ffe4e6; color: #9f1239; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 680px) {
+      body { padding: 10px; }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Arista Academy Booking</h1>
-    <p>Base project created. Next step: authentication, roles, class schedules, booking and waitlist.</p>
-    <p>API health endpoint: <code>http://localhost:3001/health</code></p>
+  <div class="container">
+    <section id="authPanel" class="panel">
+      <h1>Arista Academy Booking</h1>
+      <p>Inicia sesion o crea usuario estudiante para reservar clases.</p>
+
+      <div class="auth-grid">
+        <form id="loginForm" class="panel">
+          <h3>Login</h3>
+          <input id="loginUsername" type="text" placeholder="Usuario" required>
+          <input id="loginPassword" type="password" placeholder="Contrasena" required>
+          <button class="btn-primary" type="submit">Entrar</button>
+        </form>
+
+        <form id="registerForm" class="panel">
+          <h3>Registro (estudiante)</h3>
+          <input id="registerUsername" type="text" placeholder="Usuario" required>
+          <input id="registerPassword" type="password" placeholder="Contrasena (min 6)" required>
+          <button class="btn-success" type="submit">Crear cuenta</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="appPanel" class="panel hidden">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2>Panel de Reservas</h2>
+          <p id="userInfo">-</p>
+        </div>
+        <button id="logoutBtn" class="btn-danger" type="button">Cerrar sesion</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-view="classesView" type="button">Clases</button>
+        <button class="tab-btn" data-view="myBookingsView" type="button">Mis reservas</button>
+        <button id="adminTabBtn" class="tab-btn hidden" data-view="adminView" type="button">Admin/Coach</button>
+      </div>
+    </section>
+
+    <section id="classesView" class="panel view active hidden">
+      <div class="row">
+        <input type="date" id="classDateFilter">
+        <button id="loadClassesBtn" class="btn-muted" type="button">Cargar clases</button>
+      </div>
+
+      <div id="createClassBox" class="panel hidden" style="margin-top: 12px;">
+        <h3>Crear clase</h3>
+        <form id="createClassForm" class="row">
+          <input id="classTitle" type="text" placeholder="Titulo" required>
+          <input id="classDescription" type="text" placeholder="Descripcion">
+          <input id="classDate" type="date" required>
+          <input id="classStart" type="time" required>
+          <input id="classEnd" type="time" required>
+          <input id="classCapacity" type="number" min="1" placeholder="Cupo" required>
+          <input id="classLocation" type="text" placeholder="Ubicacion" required>
+          <select id="classCoachSelect"></select>
+          <button class="btn-success" type="submit">Crear</button>
+        </form>
+      </div>
+
+      <div id="classesGrid" class="class-grid"></div>
+    </section>
+
+    <section id="myBookingsView" class="panel view hidden">
+      <h3>Mis reservas</h3>
+      <div id="myBookingsList"></div>
+    </section>
+
+    <section id="adminView" class="panel view hidden">
+      <h3>Operacion Admin/Coach</h3>
+
+      <div id="dashboardSummaryBox" class="panel">
+        <h4>Resumen</h4>
+        <div class="row">
+          <input type="date" id="summaryFrom">
+          <input type="date" id="summaryTo">
+          <button id="loadSummaryBtn" class="btn-muted" type="button">Cargar resumen</button>
+        </div>
+        <div id="summaryOutput" class="row" style="margin-top: 10px;"></div>
+      </div>
+
+      <div id="createUserBox" class="panel hidden" style="margin-top: 12px;">
+        <h4>Crear usuario (admin)</h4>
+        <form id="createUserForm" class="row">
+          <input id="newUsername" type="text" placeholder="Usuario" required>
+          <input id="newPassword" type="password" placeholder="Contrasena" required>
+          <select id="newRole">
+            <option value="student">student</option>
+            <option value="coach">coach</option>
+            <option value="admin">admin</option>
+          </select>
+          <button class="btn-success" type="submit">Crear usuario</button>
+        </form>
+      </div>
+
+      <div id="usersTableBox" class="panel hidden" style="margin-top: 12px;">
+        <h4>Usuarios</h4>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Usuario</th><th>Rol</th></tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="rosterBox" class="panel" style="margin-top: 12px;">
+        <h4>Roster de clase</h4>
+        <p>Selecciona "Roster" en una clase para ver reservas y marcar asistencia.</p>
+        <div id="rosterContent"></div>
+      </div>
+    </section>
   </div>
+
+  <script>
+    const API_BASE = `${window.location.protocol}//${window.location.hostname}:3001`;
+    const TOKEN_KEY = "booking_token";
+    const USER_KEY = "booking_user";
+
+    const authPanel = document.getElementById("authPanel");
+    const appPanel = document.getElementById("appPanel");
+    const classesView = document.getElementById("classesView");
+    const myBookingsView = document.getElementById("myBookingsView");
+    const adminView = document.getElementById("adminView");
+    const adminTabBtn = document.getElementById("adminTabBtn");
+    const createClassBox = document.getElementById("createClassBox");
+    const createUserBox = document.getElementById("createUserBox");
+    const usersTableBox = document.getElementById("usersTableBox");
+
+    let currentUser = null;
+    let classesCache = [];
+    let coachesCache = [];
+
+    function setSession(token, user) {
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      currentUser = user;
+    }
+
+    function clearSession() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      currentUser = null;
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY);
+    }
+
+    function showAuth() {
+      authPanel.classList.remove("hidden");
+      appPanel.classList.add("hidden");
+      classesView.classList.add("hidden");
+      myBookingsView.classList.add("hidden");
+      adminView.classList.add("hidden");
+    }
+
+    function showApp() {
+      authPanel.classList.add("hidden");
+      appPanel.classList.remove("hidden");
+      classesView.classList.remove("hidden");
+      document.getElementById("userInfo").textContent = `Usuario: ${currentUser.username} (${currentUser.role})`;
+
+      const canAdminPanel = currentUser.role === "admin" || currentUser.role === "coach";
+      adminTabBtn.classList.toggle("hidden", !canAdminPanel);
+      createClassBox.classList.toggle("hidden", !canAdminPanel);
+      createUserBox.classList.toggle("hidden", currentUser.role !== "admin");
+      usersTableBox.classList.toggle("hidden", currentUser.role !== "admin");
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = getToken();
+      const headers = { ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+
+      if (res.status === 401) {
+        clearSession();
+        showAuth();
+        throw new Error("Sesion expirada");
+      }
+
+      return res;
+    }
+
+    function htmlStatus(status) {
+      return `<span class="status ${status}">${status}</span>`;
+    }
+
+    function setTodayDates() {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("classDateFilter").value = today;
+      document.getElementById("classDate").value = today;
+      document.getElementById("summaryFrom").value = today;
+      document.getElementById("summaryTo").value = today;
+    }
+
+    function openView(viewId) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
+      document.getElementById(viewId).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === viewId);
+      });
+    }
+
+    async function login(username, password, isRegister = false) {
+      const path = isRegister ? "/auth/register" : "/auth/login";
+      const res = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Auth error");
+
+      setSession(data.token, data.user);
+      showApp();
+      await refreshAll();
+    }
+
+    async function loadUsers() {
+      if (currentUser.role !== "admin") return;
+
+      const res = await apiFetch("/users");
+      const users = await res.json();
+      const tbody = document.getElementById("usersTableBody");
+      tbody.innerHTML = "";
+
+      users.forEach((u) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${u.id}</td><td>${u.username}</td><td>${u.role}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      coachesCache = users.filter((u) => u.role === "coach");
+      const select = document.getElementById("classCoachSelect");
+      select.innerHTML = `<option value="">Coach (opcional)</option>`;
+      coachesCache.forEach((coach) => {
+        const option = document.createElement("option");
+        option.value = coach.id;
+        option.textContent = `${coach.username} (#${coach.id})`;
+        select.appendChild(option);
+      });
+    }
+
+    async function loadClasses() {
+      const date = document.getElementById("classDateFilter").value;
+      const query = date ? `?date=${date}` : "";
+      const res = await apiFetch(`/classes${query}`);
+      const classes = await res.json();
+      classesCache = classes;
+
+      const grid = document.getElementById("classesGrid");
+      grid.innerHTML = "";
+
+      if (!classes.length) {
+        grid.innerHTML = `<p>No hay clases para la fecha seleccionada.</p>`;
+        return;
+      }
+
+      classes.forEach((cls) => {
+        const canManage = currentUser.role === "admin" || currentUser.role === "coach";
+        const isBooked = cls.user_booking_status === "booked" || cls.user_booking_status === "waitlisted" || cls.user_booking_status === "attended";
+
+        const article = document.createElement("article");
+        article.className = "class-card";
+        article.innerHTML = `
+          <h4>${cls.title}</h4>
+          <p class="meta">${cls.class_date} | ${cls.start_time} - ${cls.end_time}</p>
+          <p class="meta">Lugar: ${cls.location}</p>
+          <p>${cls.description || "Sin descripcion"}</p>
+          <p class="meta">Cupos: ${cls.booked_count}/${cls.capacity} | Espera: ${cls.waitlist_count}</p>
+          <p class="meta">Coach: ${cls.coach_username || "Sin asignar"}</p>
+          <div class="row" style="margin-top: 8px;">
+            ${cls.user_booking_status ? htmlStatus(cls.user_booking_status) : ""}
+            ${!isBooked && currentUser.role !== "coach" ? `<button class="btn-primary" data-book="${cls.id}">Reservar</button>` : ""}
+            ${isBooked ? `<button class="btn-danger" data-cancel="${cls.id}">Cancelar</button>` : ""}
+            ${canManage ? `<button class="btn-muted" data-roster="${cls.id}">Roster</button>` : ""}
+          </div>
+        `;
+
+        grid.appendChild(article);
+      });
+    }
+
+    async function loadMyBookings() {
+      const res = await apiFetch("/my-bookings");
+      const list = await res.json();
+      const el = document.getElementById("myBookingsList");
+
+      if (!list.length) {
+        el.innerHTML = "<p>No tienes reservas aun.</p>";
+        return;
+      }
+
+      el.innerHTML = list.map((b) => `
+        <div class="panel">
+          <strong>${b.title}</strong>
+          <p class="meta">${b.class_date} | ${b.start_time} - ${b.end_time} | ${b.location}</p>
+          ${htmlStatus(b.status)}
+        </div>
+      `).join("");
+    }
+
+    async function loadSummary() {
+      const from = document.getElementById("summaryFrom").value;
+      const to = document.getElementById("summaryTo").value;
+      const res = await apiFetch(`/dashboard/summary?from=${from}&to=${to}`);
+      const data = await res.json();
+
+      const out = document.getElementById("summaryOutput");
+      out.innerHTML = `
+        <div class="panel"><strong>Clases:</strong> ${data.total_classes}</div>
+        <div class="panel"><strong>Reservas:</strong> ${data.active_bookings}</div>
+        <div class="panel"><strong>Waitlist:</strong> ${data.waitlisted}</div>
+        <div class="panel"><strong>Asistencia:</strong> ${data.attended}</div>
+        <div class="panel"><strong>No show:</strong> ${data.no_show}</div>
+        <div class="panel"><strong>Ocupacion:</strong> ${data.occupancy_rate}%</div>
+      `;
+    }
+
+    async function loadRoster(classId) {
+      const res = await apiFetch(`/classes/${classId}/bookings`);
+      const roster = await res.json();
+      const content = document.getElementById("rosterContent");
+
+      if (!roster.length) {
+        content.innerHTML = "<p>No hay reservas para esta clase.</p>";
+        return;
+      }
+
+      content.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Estudiante</th><th>Status</th><th>Accion</th></tr>
+          </thead>
+          <tbody>
+            ${roster.map((r) => `
+              <tr>
+                <td>${r.username} (#${r.student_id})</td>
+                <td>${htmlStatus(r.status)}</td>
+                <td>
+                  ${["booked", "attended", "no_show"].includes(r.status) ? `
+                    <button class="btn-success" data-attend="${classId}|${r.student_id}|attended">Asistio</button>
+                    <button class="btn-warn" data-attend="${classId}|${r.student_id}|no_show">No show</button>
+                  ` : "-"}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function refreshAll() {
+      await loadClasses();
+      await loadMyBookings();
+
+      if (currentUser.role === "admin" || currentUser.role === "coach") {
+        await loadSummary();
+      }
+
+      if (currentUser.role === "admin") {
+        await loadUsers();
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await login(
+          document.getElementById("loginUsername").value,
+          document.getElementById("loginPassword").value,
+          false
+        );
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await login(
+          document.getElementById("registerUsername").value,
+          document.getElementById("registerPassword").value,
+          true
+        );
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      clearSession();
+      showAuth();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openView(btn.dataset.view));
+    });
+
+    document.getElementById("loadClassesBtn").addEventListener("click", loadClasses);
+    document.getElementById("loadSummaryBtn").addEventListener("click", loadSummary);
+
+    document.getElementById("createClassForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          title: document.getElementById("classTitle").value,
+          description: document.getElementById("classDescription").value,
+          class_date: document.getElementById("classDate").value,
+          start_time: document.getElementById("classStart").value,
+          end_time: document.getElementById("classEnd").value,
+          capacity: Number(document.getElementById("classCapacity").value),
+          location: document.getElementById("classLocation").value,
+          coach_id: document.getElementById("classCoachSelect").value || null,
+        };
+
+        const res = await apiFetch("/classes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error creando clase");
+
+        e.target.reset();
+        setTodayDates();
+        await refreshAll();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          username: document.getElementById("newUsername").value,
+          password: document.getElementById("newPassword").value,
+          role: document.getElementById("newRole").value,
+        };
+
+        const res = await apiFetch("/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error creando usuario");
+
+        e.target.reset();
+        await loadUsers();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("classesGrid").addEventListener("click", async (e) => {
+      const bookId = e.target.dataset.book;
+      const cancelId = e.target.dataset.cancel;
+      const rosterId = e.target.dataset.roster;
+
+      try {
+        if (bookId) {
+          const res = await apiFetch(`/classes/${bookId}/book`, { method: "POST" });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "No se pudo reservar");
+          await refreshAll();
+        }
+
+        if (cancelId) {
+          const res = await apiFetch(`/classes/${cancelId}/book`, { method: "DELETE" });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "No se pudo cancelar");
+          await refreshAll();
+        }
+
+        if (rosterId) {
+          openView("adminView");
+          await loadRoster(rosterId);
+        }
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("rosterContent").addEventListener("click", async (e) => {
+      const attendData = e.target.dataset.attend;
+      if (!attendData) return;
+
+      const [classId, studentId, status] = attendData.split("|");
+
+      try {
+        const res = await apiFetch(`/classes/${classId}/attendance`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ student_id: Number(studentId), status }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Error actualizando asistencia");
+
+        await loadRoster(classId);
+        await refreshAll();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    async function bootstrap() {
+      setTodayDates();
+
+      const token = getToken();
+      const userRaw = localStorage.getItem(USER_KEY);
+      if (!token || !userRaw) {
+        showAuth();
+        return;
+      }
+
+      try {
+        currentUser = JSON.parse(userRaw);
+        const res = await apiFetch("/auth/me");
+        if (!res.ok) throw new Error("invalid session");
+        const data = await res.json();
+        currentUser = data.user;
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+
+        showApp();
+        await refreshAll();
+      } catch (error) {
+        clearSession();
+        showAuth();
+      }
+    }
+
+    bootstrap();
+  </script>
 </body>
 </html>
